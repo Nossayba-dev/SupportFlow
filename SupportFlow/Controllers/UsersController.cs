@@ -16,12 +16,13 @@ namespace SupportFlow.Controllers
             _userService = userService;
         }
         [HttpGet]
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "Admin" )]
         public async Task<IActionResult> GetUsers()
         {
             return Ok(await _userService.GetUsers());
         }
         [HttpGet("{id}")]
+        [Authorize]
         public async Task<IActionResult> GetUserById(int id)
         {
             var user = await _userService.GetUserById(id);
@@ -42,14 +43,14 @@ namespace SupportFlow.Controllers
             }
         }
         [HttpPut("{id}")]
+        [Authorize]
         public async Task<IActionResult> UpdateUser(int id, [FromBody] UserDto user)
         {
             var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
             var currentUserRole = User.FindFirstValue(ClaimTypes.Role);
-            if (currentUserId != id.ToString()&&( currentUserRole== "Customer"|| currentUserRole == "Agent"))
-            {
-                return Forbid();
-            }
+            bool isOwner = currentUserId == id.ToString();
+            bool isAdmin = User.IsInRole("Admin");
+            if (!isOwner && !isAdmin) return Forbid();
             try
             {
                 var updatedUser = await _userService.UpdateUser(id, user);
