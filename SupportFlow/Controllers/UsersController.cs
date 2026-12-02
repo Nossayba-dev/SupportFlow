@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SupportFlow.DTOs;
+using SupportFlow.Enums;
 using SupportFlow.Services;
 using System.Security.Claims;
 
@@ -26,7 +27,13 @@ namespace SupportFlow.Controllers
         public async Task<IActionResult> GetUserById(int id)
         {
             var user = await _userService.GetUserById(id);
+            var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
             if (user == null) return NotFound();
+
+            bool isOwner = currentUserId == id.ToString();
+            bool isAdmin = User.IsInRole("Admin");
+            bool isAgentViewingCustomer = User.IsInRole("Agent") && user.Role == UserRole.Customer;
+            if (!isOwner && !isAdmin && !isAgentViewingCustomer) return Forbid();
             return Ok(user);
         }
         [HttpPost]
